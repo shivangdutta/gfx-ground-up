@@ -1,0 +1,54 @@
+# Build output
+build/
+build-*/
+cmake-build-*/
+out/
+bin/
+lib/
+
+# CMake generated
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+Testing/
+compile_commands.json
+_deps/
+
+# Compiled objects / binaries
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.spv
+
+# Debug symbols
+*.dSYM/
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+*~
+.clangd/
+.cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Graphics debugging
+*.rdc
+imgui.ini
+
+# Output images (keep devlog screenshots under devlog/)
+/*.ppm
+/*.png
+/*.tga
+
+# Claude Code local settings
+.claude/settings.local.json
