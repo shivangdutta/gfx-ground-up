@@ -1,5 +1,6 @@
 #pragma once
 #include<cmath>
+#include<cassert>
 
 struct vec3 {
     float x,y,z;
@@ -45,7 +46,67 @@ inline vec3 normalize(vec3 v){
         vector.x = v.x / length;
         vector.y = v.y / length;
         vector.z = v.z / length;
-    }
 
+    }
     return vector;
+}
+inline vec3 operator+(vec3 v1, vec3 v2){
+
+    vec3 v;
+    v.x = v1.x + v2.x;
+    v.y = v1.y + v2.y;
+    v.z = v1.z + v2.z;
+
+    return v;
+}
+
+inline vec3 operator-(vec3 v1, vec3 v2){
+
+    vec3 v;
+    v.x = v1.x - v2.x;
+    v.y = v1.y - v2.y;
+    v.z = v1.z - v2.z;
+
+    return v;
+}
+
+inline vec3 operator-(vec3 v){
+
+    v.x = -v.x;
+    v.y = -v.y;
+    v.z = -v.z;
+
+    return v;
+}
+
+inline vec3 operator*(vec3 v1, float scaler){
+
+    vec3 v;
+    v.x = v1.x * scaler;
+    v.y = v1.y * scaler;
+    v.z = v1.z * scaler;
+
+    return v;
+}
+
+inline vec3 operator*(float scaler, vec3 v1){
+
+    vec3 v;
+    v.x = v1.x * scaler;
+    v.y = v1.y * scaler;
+    v.z = v1.z * scaler;
+
+    return v;
+}
+
+inline vec3 operator/(vec3 v1, float scaler){
+
+    vec3 v;
+    assert(scaler != 0 && "Cannot divide by 0");
+
+    v.x = v1.x / scaler;
+    v.y = v1.y / scaler;
+    v.z = v1.z / scaler;
+
+    return v;
 }
