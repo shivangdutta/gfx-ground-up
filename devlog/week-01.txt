@@ -1,0 +1,163 @@
+WEEK 01: THE MATH LIBRARY
+=========================
+
+Stage 01 (math). Goal for the week: build my own vec3, vec4 and mat4 from scratch, the way a graphics API expects them, and check every function against hand calculations.
+
+
+WHAT I BUILT
+------------
+
+- Project setup: CMake (C++20), FetchContent for glm 1.0.1 pinned by commit hash, a warnings helper (-Wall -Wextra -Wpedantic -Wshadow -Wconversion), .gitignore, README checklist.
+- vec3: length, dot, cross, normalize, +, -, unary -, scalar * (both orders), scalar /.
+- vec4: homogeneous coordinates. w = 1 is a point, w = 0 is a direction.
+- mat4: column-major 4x4, identity constructor, mat4 * vec4, mat4 * mat4.
+- Transform builders: translate, scale, rotateX, rotateY, rotateZ.
+- Matrix tools: transpose, and inverse for rotation + translation (no scale).
+- Test harness: a check() helper in main.cpp that compares a matrix to a hand-calculated expected array, with a float tolerance.
+
+
+Decisions I made
+
+- Column vectors and column-major storage. Element (row, col) is at data[col * 4 + row], and transforms read right to left (M * v). This matches GLSL, glm and the OpenGL/Vulkan stages coming later.
+- Header-only, with #pragma once and inline on free functions. That way a second .cpp file can include the headers without duplicate-symbol link errors.
+- vec4 is its own struct, not derived from vec3. Inherited length/dot would silently ignore w.
+- Zero-length vectors: normalize returns the zero vector instead of NaN, because a degenerate triangle is real data in a rasterizer. operator/ asserts that the divisor is not zero.
+- inverse is the rigid-body version (rotation + translation). It's wrong if the matrix has a scale; I wrote that into a comment so I don't forget.
+- float / vec3 is deliberately not defined. It has no meaning for vectors.
+
+
+WHAT CONFUSED ME, AND HOW I SORTED IT OUT
+-----------------------------------------
+
+1. Heap vs stack: "don't I need new for a vector the user types in?"
+
+My first vec3 lived on the heap (new vec3(...)) and I passed a pointer around, with a null check.
+- What I learned: where a value comes from (user input) has nothing to do with where the object is stored. A 12-byte struct is just a local variable. new is for objects that must outlive their scope or whose size isn't known at compile time, and even then the answer in modern C++ is usually a container (std::vector) or RAII, not manual new/delete.
+- What I changed: locals, and passing by value or const reference. The null check disappeared because a reference can't be null.
+
+
+2. "What's the point of a struct, then?"
+
+I mixed up "struct" with "heap". A struct is just a named bundle of data with operations. It's the same whether it sits on the stack, in a std::vector, or in a GPU buffer.
+
+
+3. const in the wrong place
+
+I wrote "const float length()", which makes the returned float constant (pointless). The const I wanted goes after the parameter list: "float length() const", which promises the function doesn't modify the object.
+
+
+4. A missing #include <cmath> that only worked by luck
+
+std::sqrt compiled on my Mac because Apple's <iostream> pulls in the math header indirectly. On Linux with GCC it can fail. Rule: include every header for what you use. This matters because the repo has to build on both macOS and CachyOS.
+
+
+5. Default arguments must be trailing
+
+vec3(float x = 0, float y, float z) doesn't compile: once a parameter has a default, every parameter after it needs one too. It also made vec3() ambiguous with my zero-argument constructor. I kept two clear constructors instead.
+
+
+6. The cross product sign on the j component
+
+I wrote (v1.x * v2.z) - (v1.z * v2.x) for y, which has the wrong sign. The determinant expansion has a minus in front of the whole j bracket.
+- Why it hid: my first test, (1,0,0) x (0,1,0), multiplies the wrong terms by zero, so it still printed the right answer.
+- How I caught it: used a vector pair with no zero components, (1,2,3) x (4,5,6) = (-3, 6, -3), and checked that dot(cross(a, b), a) is exactly 0.
+
+
+7. Normalized length is 1, not 0
+
+I thought a normalized vector had zero magnitude. It has length 1; a vector with magnitude 0 is the zero vector and has no direction at all. That led straight to deciding what normalize should do for (0,0,0): dividing 0 by 0 gives NaN, which spreads silently through every later calculation.
+
+
+8. A return in the wrong place, again and again
+
+Three times I got undefined behavior from a function that could reach its closing brace without returning: operator* (no return), normalize (return inside the else), and transpose. The editor showed no red underline because it's a compiler warning, not an error. Fix for my workflow: write the return line when I write the function signature, and read the first compiler warning before anything else.
+
+
+9. A backwards assert
+
+assert(scaler == 0) aborts on every valid input. An assertion states what must be true, so it should be scaler != 0. I also learned the trick for messages: assert(cond && "message").
+
+
+10. Lighting with the dot product
+
+I first thought of using position vectors. Lighting uses the surface normal and the direction to the light, because positions depend on where the origin happens to be. I then mixed up which components multiply and got 0/5/-5 in the wrong order; running the numbers in code fixed it. The sign rule: positive means lit, zero means grazing, negative means facing away.
+
+
+11. Column-major indexing and the identity matrix
+
+My first identity loop set indices 0, 4, 8, 12 to 1, which puts a 1 in the first row of every column. The diagonal is at 0, 5, 10, 15. The formula that finally made it stick:
+
+    index = col * 4 + row
+
+Printing the 16 values as a 4x4 grid showed the mistake immediately. I also dropped an "int maxColumn" member I had put in mat4, because it would make the struct 68 bytes and break the 64-byte layout GPU uniform buffers expect.
+
+
+12. Matrix multiplication needs the third loop
+
+My first attempt multiplied matching elements (an element-wise product) and used += onto a result that started as the identity. Both were wrong:
+- Each output element is a sum of four products: row "row" of the left matrix against column "col" of the right, so the inner loop over k must appear in both index expressions.
+- The result must be overwritten from a local sum, not added onto the identity.
+- A tiny 2x2 example with plain arrays made the pattern click, and the test arrays with all-different values (A = 1..16, B = 16..1) proved it. Every check was FAIL until the inner index used k.
+
+I also asked whether the third loop is "n^3": yes, 64 multiplies for a 4x4, and that's how it's done.
+
+
+13. Rotation matrices: which column changes?
+
+I assumed rotating about x changes the i column. It's the opposite: the axis you rotate about doesn't move, so its column stays as in the identity, and the other two columns hold the cos/sin. The rule that made all three rotations easy: each column is where a basis vector lands. Quarter-turn checks confirmed the signs (the y rotation has the flipped sign pattern).
+
+
+14. Builder vs. apply
+
+I thought translate should take both the point and the offset. It only takes the offset and returns a matrix; applying it is a separate step (mat4 * vec4). One matrix works for every point.
+
+
+15. Transpose swapped every pair twice
+
+Looping over all 16 positions and swapping each pair means every pair gets swapped twice, which cancels out. Visiting only one triangle swaps each pair once. I broke it a second time by changing the loop start but leaving the old condition, which made the body unreachable; the loop bound and the condition have to agree.
+
+
+16. The inverse, and why transpose alone isn't enough
+
+I remembered the school formula (adjugate divided by determinant) but a general 4x4 inverse is a lot of cofactor arithmetic. For a rotation + translation matrix there's a much simpler route:
+- Undo the translation, then undo the rotation (reverse order, like socks and shoes).
+- The inverse of a rotation is its transpose; the inverse of a translation is the negated offset.
+- So inverse(M) = transpose(R) * translate(-t), where R is M with its translation removed and t is the last column (data[12..14]).
+- Transposing the translation is wrong: it moves the offset into the bottom row.
+- It fails when the matrix contains a scale, which I confirmed.
+
+
+HABITS I'M TAKING FORWARD
+-------------------------
+
+- Test with values where no component is zero; zeros hide wrong terms.
+- Print matrices as a grid before trusting an index formula.
+- Compare against hand-calculated expected values, not only "it prints something".
+- Read the first compiler warning first; fix it and rebuild before looking at the rest.
+- Use tolerances for floats, never ==.
+- Include what I use, so macOS and Linux both build.
+
+
+NUMBERS I CHECKED BY HAND
+-------------------------
+
+- (1,2,3) x (4,5,6) = (-3, 6, -3), and swapping the arguments negates it.
+- A * B and B * A for A = 1..16, B = 16..1 give different matrices.
+- Scale by 2 then translate by 5 sends (1,0,0,1) to (7,0,0,1); translate first, then scale, gives (12,0,0,1). Order matters.
+- A translation moves a point (w = 1) but not a direction (w = 0).
+- 90 degrees about z sends (1,0,0) to (0,1,0); about x sends (0,1,0) to (0,0,1); about y sends (0,0,1) to (1,0,0).
+- transpose(A * B) == transpose(B) * transpose(A), and M * inverse(M) is the identity for rotation + translation.
+
+
+NOT FINISHED THIS WEEK
+----------------------
+
+- check tests for translate, scale, the rotations, transpose and inverse, plus the composition test (T * R * S against step by step).
+- The coordinate chain on paper (model, world, view, clip, NDC, screen) and the perspective divide.
+- lookAt and perspective, which the rasterizer will need.
+
+
+NEXT
+----
+
+Start Week 02: the software rasterizer. First the leftovers above (tests, the chain, lookAt and perspective), then writing pixels to an image and drawing lines.
