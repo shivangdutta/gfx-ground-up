@@ -7,7 +7,7 @@ One repo, one folder per stage. Progress is logged weekly in [`devlog/`](devlog/
 
 ## Progress
 
-- [ ] **01 – Math** (`01-math/`): vectors, matrices, transforms
+- [x] **01 – Math** (`01-math/`): vectors, matrices, transforms. Done in week 01 ([devlog](devlog/week-01.txt)); the camera matrices (`lookAt`, `perspective`) come with the rasterizer in week 02.
 - [ ] **02 – Software rasterizer** (`02-rasterizer/`): lines, triangles, depth buffer, shading
 - [ ] **03 – OpenGL** (`03-opengl/`)
 - [ ] **04 – Vulkan**
@@ -21,9 +21,10 @@ Requires CMake and a C++ compiler. Dependencies are fetched with `FetchContent` 
 ```
 cmake -S . -B build
 cmake --build build
+./build/01-math/math_demo
 ```
 
-> The top-level `CMakeLists.txt` doesn't exist yet. These commands will work once it's added.
+`math_demo` runs the stage 01 test checks and prints `PASS` or `FAIL` for each.
 
 ## Platforms
 
