@@ -7,12 +7,16 @@ One repo, one folder per stage. Progress is logged weekly in [`devlog/`](devlog/
 
 ## Progress
 
-- [x] **01 – Math** (`01-math/`): vectors, matrices, transforms. Done in week 01 ([devlog](devlog/week-01.txt)); the camera matrices (`lookAt`, `perspective`) come with the rasterizer in week 02.
-- [ ] **02 – Software rasterizer** (`02-rasterizer/`): lines, triangles, depth buffer, shading
-- [ ] **03 – OpenGL** (`03-opengl/`)
-- [ ] **04 – Vulkan**
-- [ ] **05 – GPU compute** (Vulkan/OpenGL compute)
-- [ ] **06 – CUDA**
+Vulkan is the main focus, so OpenGL is kept short: just enough to understand the pipeline.
+
+- [x] **01 – Math** (`01-math/`, week 1): vectors, matrices, transforms. Done ([devlog](devlog/week-01.txt)). The camera matrices (`lookAt`, `perspective`) arrive with the rasterizer in week 2.
+- [ ] **02 – Software rasterizer** (`02-rasterizer/`, week 2): lines, triangles, depth buffer, textures, shading. Milestone: a textured, lit head model drawn by my own code.
+- [ ] **03 – OpenGL, just enough** (`03-opengl/`, weeks 3–4): window and context, buffers, shaders, textures, fly camera, Phong lighting, model loading, depth/culling/blending, one post-effect, RenderDoc. Milestone: a small lit, textured model viewer.
+- [ ] **04 – Vulkan** (weeks 5–12): triangle, buffers/VMA/descriptors, textures/depth/glTF/MSAA/ImGui, synchronization, shadows, PBR, deferred shading + SSAO, engine structure. Milestone: a Vulkan renderer with glTF, PBR, shadows and deferred lighting.
+- [ ] **05 – Vulkan compute** (weeks 13–16): parallel patterns, GPU particles, clustered lighting, profiling, demo video. Milestone: a renderer with measured performance.
+- [ ] **06 – CUDA** (after week 16): on an NVIDIA GTX 1050 Ti (CUDA 12.x).
+
+From week 8, alongside this repo, I'll also contribute to open-source Vulkan projects.
 
 ## Building
 
@@ -32,7 +36,7 @@ Developed on macOS (Apple Clang) and Linux (Mesa/RADV). Everything stays portabl
 
 - macOS: OpenGL is capped at 4.1 (no compute shaders, debug output or DSA). Vulkan runs through MoltenVK.
 - Linux: OpenGL 4.6 and native Vulkan.
-- CUDA needs an NVIDIA GPU, so that stage will use a cloud or borrowed machine.
+- CUDA needs an NVIDIA GPU. The CUDA stage runs on a GTX 1050 Ti.
 
 ## Debugging
 

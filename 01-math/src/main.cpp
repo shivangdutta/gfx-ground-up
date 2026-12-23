@@ -202,23 +202,23 @@ void testInverse() {
     const float inverseTranslate[16] = { 1, 0, 0, 0,   0, 1, 0, 0,   0, 0, 1, 0,   -5, 0, 0, 1 };
 
     check("inverse(translate(5,0,0)) == translate(-5,0,0)",
-          inverse(translate(vec3(5, 0, 0))), inverseTranslate);
+          inverseRigid(translate(vec3(5, 0, 0))), inverseTranslate);
 
     mat4 rot = rotateY(0.7f);
-    check("inverse(rotation) == transpose(rotation)", inverse(rot), transpose(rot).data);
+    check("inverse(rotation) == transpose(rotation)", inverseRigid(rot), transpose(rot).data);
 
     mat4 M = translate(vec3(5, -2, 3)) * rotateY(0.7f) * rotateX(0.3f);
-    check("M * inverse(M) == I", M * inverse(M), identity);
-    check("inverse(M) * M == I", inverse(M) * M, identity);
+    check("M * inverse(M) == I", M * inverseRigid(M), identity);
+    check("inverse(M) * M == I", inverseRigid(M) * M, identity);
 
     // Send a point through M, then through inverse(M): it must come back unchanged
     vec4 p(1, 2, 3, 1);
-    checkVec4("inverse(M) * (M * p) == p", inverse(M) * (M * p), 1, 2, 3, 1);
+    checkVec4("inverse(M) * (M * p) == p", inverseRigid(M) * (M * p), 1, 2, 3, 1);
 
     // Known limit: inverse does NOT work when the matrix contains a scale.
     // The product below should NOT be the identity; this documents why.
     mat4 withScale = translate(vec3(1, 2, 3)) * scale(vec3(2, 2, 2));
-    mat4 shouldNotBeIdentity = withScale * inverse(withScale);
+    mat4 shouldNotBeIdentity = withScale * inverseRigid(withScale);
     bool isIdentity = true;
     for (int i = 0; i < 16; i++)
         if (!nearlyEqual(shouldNotBeIdentity.data[i], identity[i])) isIdentity = false;

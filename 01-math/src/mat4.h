@@ -131,8 +131,8 @@ inline mat4 transpose(mat4 matrix){
 
 // Inverse of a rigid transform: rotation + translation only.
 // NOT valid if the matrix contains scale or shear.
-// inverse(R then T) = transpose(R) * translate(-t)
-inline mat4 inverse(const mat4& matrix){
+// inverseRigid(R then T) = transpose(R) * translate(-t)
+inline mat4 inverseRigid(const mat4& matrix){
 
     // R: the matrix with its translation removed.
     mat4 rotation = matrix;
